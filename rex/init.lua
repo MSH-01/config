@@ -42,5 +42,36 @@ rex.action{
   end,
 }
 
+-- Browse the NAS (SMB share mounted at /Volumes/home, linked as ~/NAS)
+-- in a file browser split beside the focused block.
+rex.action{
+  name  = "nas",
+  title = "Open NAS Browser",
+  run   = function(ctx, args)
+    local dir = "/Volumes/home"
+    if os.execute('test -d "' .. dir .. '"') ~= 0 then
+      error("NAS isn't mounted at " .. dir, 0)
+    end
+
+    local split, err = rex.session.new_split{
+      session_id = ctx.session_id,
+      anchor_id  = ctx.block_id,
+      direction  = "horizontal",
+      side       = "after",
+      ratio      = 0.55,
+      focus      = true,
+      layout     = rex.layout.block{
+        flavor  = "com.superlogical.fs.browser",
+        label   = "NAS",
+        options = { working_dir = dir },
+      },
+    }
+    if err ~= nil then error(err, 0) end
+    return { block_id = split.block_ids[1] }
+  end,
+}
+
+rex.bind("alt+cmd+n", "nas")
+
 -- Toggle light / dark appearance
 rex.bind("cmd+shift+l", "client.appearance.switch_mode", { mode = "toggle" })
